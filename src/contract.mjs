@@ -9,6 +9,26 @@ const profiles = new Map([
   ["vite", "dist"],
 ]);
 
+export function workerName(value) {
+  assert.match(value, /^[a-z][a-z0-9-]{0,62}$/);
+  return value;
+}
+
+export function publicHostname(value) {
+  assert.match(value, /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/);
+  assert(value.length <= 253 && !value.endsWith(".localhost"), "Expected an exact public hostname");
+  return value;
+}
+
+export function id(value) {
+  assert.match(
+    value,
+    /^(?:[a-f0-9]{32}|[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12})$/,
+    "Invalid deployment or version ID",
+  );
+  return value;
+}
+
 export function target(env) {
   const {
     WORKER: worker,
@@ -16,12 +36,8 @@ export function target(env) {
     PROFILE: profile,
     DIRECTORY: directory = ".",
   } = env;
-  assert.match(worker, /^[a-z][a-z0-9-]{0,62}$/);
-  assert.match(hostname, /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/);
-  assert(
-    hostname.length <= 253 && !hostname.endsWith(".localhost"),
-    "Expected an exact public hostname",
-  );
+  workerName(worker);
+  publicHostname(hostname);
   assert(profiles.has(profile), "Unknown publishing profile");
   assert(
     directory === "." || directory.split("/").every((s) => /^[a-z0-9][a-z0-9._-]*$/i.test(s)),

@@ -4,16 +4,8 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { wrangler } from "./build.mjs";
+import { id } from "./contract.mjs";
 import { probe } from "./smoke.mjs";
-
-export function id(value) {
-  assert.match(
-    value,
-    /^(?:[a-f0-9]{32}|[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12})$/,
-    "Invalid deployment or version ID",
-  );
-  return value;
-}
 
 export function singleVersion(deployment) {
   if (!deployment) return null;

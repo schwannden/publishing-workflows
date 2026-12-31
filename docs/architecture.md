@@ -22,3 +22,5 @@ For extra checks place a JSON array in `checks.json` next to a static configurat
 ```
 
 The marker contains the source revision, expected decoded homepage hash, primary asset path and hash, and checks. A trusted version annotation binds the marker digest to the uploaded version. A separate manifest outside the assets binds all file digests, the target, source, workflow revision, run and build attempt. Only the main run that produced the immutable bundle can deploy it. The clean release job reconstructs the expected configuration and rechecks every file. It never executes caller scripts.
+
+Callers record verified outcomes through [record](../.github/workflows/record.yml) from a separate job with `contents: read` and `deployments: write` and no Cloudflare secrets. The record job revalidates the Worker, hostname, version, deployment ID, kind, event, `main` ref and verified outcome, then creates a production deployment on the run commit and a success status with the site and run links. The release and restore jobs never receive `deployments: write`.

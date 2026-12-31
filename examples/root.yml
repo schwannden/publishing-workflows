@@ -72,3 +72,33 @@ jobs:
     secrets:
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       CLOUDFLARE_API_TOKEN: ${{ secrets.DEMO_ROOT_TOKEN }}
+
+  record:
+    needs: publish
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.publish.outputs.outcome == 'verified'
+    permissions:
+      contents: read
+      deployments: write
+    uses: schwannden/publishing-workflows/.github/workflows/record.yml@REVIEWED_SHA
+    with:
+      worker: demo-root
+      hostname: example.org
+      version: ${{ needs.publish.outputs.version }}
+      deployment: ${{ needs.publish.outputs.deployment }}
+      outcome: ${{ needs.publish.outputs.outcome }}
+      kind: release
+
+  record-restore:
+    needs: rollback
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && needs.rollback.outputs.outcome == 'verified'
+    permissions:
+      contents: read
+      deployments: write
+    uses: schwannden/publishing-workflows/.github/workflows/record.yml@REVIEWED_SHA
+    with:
+      worker: demo-root
+      hostname: example.org
+      version: ${{ needs.rollback.outputs.version }}
+      deployment: ${{ needs.rollback.outputs.deployment }}
+      outcome: ${{ needs.rollback.outputs.outcome }}
+      kind: restore

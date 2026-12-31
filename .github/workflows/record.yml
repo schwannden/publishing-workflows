@@ -1,0 +1,61 @@
+name: Record a Worker deployment
+on:
+  workflow_call:
+    inputs:
+      worker:
+        description: Exact Worker name
+        required: true
+        type: string
+      hostname:
+        description: Canonical DNS name without a scheme
+        required: true
+        type: string
+      version:
+        description: Verified Worker version ID
+        required: true
+        type: string
+      deployment:
+        description: Verified Cloudflare deployment ID
+        required: true
+        type: string
+      kind:
+        description: release or restore
+        required: true
+        type: string
+      outcome:
+        description: Verification result from the release or restore caller
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  deployments: write
+
+jobs:
+  record:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Get the release tools at the called workflow revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          persist-credentials: false
+          path: tools
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24.18.0"
+          package-manager-cache: false
+      - name: Verify the pinned toolchain
+        run: test "$(node --version)" = v24.18.0
+      - name: Record the verified deployment in GitHub
+        run: node tools/src/record.mjs
+        env:
+          WORKER: ${{ inputs.worker }}
+          HOSTNAME_INPUT: ${{ inputs.hostname }}
+          VERSION: ${{ inputs.version }}
+          DEPLOYMENT: ${{ inputs.deployment }}
+          KIND: ${{ inputs.kind }}
+          OUTCOME: ${{ inputs.outcome }}
+          GH_TOKEN: ${{ github.token }}

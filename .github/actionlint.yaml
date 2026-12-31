@@ -2,7 +2,7 @@
 # Limit the compatibility exceptions to the exact documented fields.
 # See rhysd/actionlint#707. test/contracts.test.mjs checks these values too.
 paths:
-  .github/workflows/{validate,deploy,rollback}.yml:
+  .github/workflows/{validate,deploy,rollback,record}.yml:
     ignore:
       - '^property "workflow_(sha|repository)" is not defined in object type \{check_run_id:'
       - '^unexpected key "queue" for "concurrency" section\. expected one of "cancel-in-progress", "group"$'

@@ -21,3 +21,7 @@ HTTPS checks retry over five minutes. A new connection with a fresh query confir
 Use the caller's manual dispatch on `main`. Supply the exact Worker, current deployment ID, previous version ID and the successful main run ID containing the matching `verified-` receipt. Check that the run shows a healthy version before dispatching. A recovery job has Actions read permission to check the receipt's source and expiry. A valid restore creates a new deployment under the same Worker lock. Verify the response and correct main via a reviewed revert or fix.
 
 Receipts are retained up to 90 days. Release archives expire after three days. If the verified receipt or deployable version is unavailable, use a reviewed source revert. If a workflow upgrade itself failed, restore the last compatible caller pin. For a compromised token, revoke it, freeze deployments, review activity and replace it with the same minimal scope.
+
+## Deployment records
+
+The example callers record a verified release or restore in a separate job with `contents: read` and `deployments: write` and no Cloudflare secrets. Pass the exact Worker, hostname, version, Cloudflare deployment ID, `kind` (`release` or `restore`) and `outcome`. The job revalidates each input, requires `main` and a `push` or `workflow_dispatch` event, and accepts only a verified outcome. It creates a production deployment on the run commit and a success status with the site and run links. A failed record does not change traffic.
