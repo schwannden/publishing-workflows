@@ -80,7 +80,7 @@ export function stage(source, bundle, site, run) {
     const assets = join(bundle, "assets");
     const original = inventory(tree);
     assert(!original.some(({ path }) => path === marker), "Reserved release marker");
-    const asset = inspectSite(tree, original, site.hostname);
+    const asset = inspectSite(tree, original, site.hostname, site.profile);
     const sha = (file) => original.find((f) => f.path === file).sha256;
     const checks = existsSync(join(dir, "checks.json"))
       ? validateChecks(readJSON(safePath(dir, "checks.json")))

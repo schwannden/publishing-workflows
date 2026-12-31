@@ -5,7 +5,11 @@ import { join } from "node:path";
 
 function* elements(node) {
   if (node.tagName)
-    yield [node.tagName, Object.fromEntries(node.attrs.map(({ name, value }) => [name, value]))];
+    yield [
+      node.tagName,
+      Object.fromEntries(node.attrs.map(({ name, value }) => [name, value])),
+      node,
+    ];
   for (const child of node.childNodes ?? []) yield* elements(child);
 }
 
@@ -13,7 +17,7 @@ function pagePath(name) {
   return "/" + name.replace(/(^|\/)index\.html$/, "$1").replace(/\.html$/, "");
 }
 
-export function inspectSite(directory, files, hostname) {
+export function inspectSite(directory, files, hostname, profile) {
   const origin = "https://" + hostname;
   const paths = new Set(files.map(({ path }) => path));
   assert(
@@ -30,7 +34,31 @@ export function inspectSite(directory, files, hostname) {
     const canonicals = [];
     let redirect = false;
     let heading = false;
-    for (const [tag, attrs] of elements(parse(readFileSync(join(directory, name), "utf8")))) {
+    let nextError = false;
+    for (const [tag, attrs, node] of elements(parse(readFileSync(join(directory, name), "utf8")))) {
+      // A static App Router redirect can ship as an error shell and a flight
+      // record. Recognize only an exported local target, never a generic error.
+      if (tag === "html" && profile === "next-export") nextError = attrs.id === "__next_error__";
+      if (nextError && tag === "script" && !attrs.src) {
+        const script = node.childNodes?.[0]?.value ?? "";
+        if (script.startsWith("self.__next_f.push(")) {
+          const match =
+            /:E\{\\"digest\\":\\"NEXT_REDIRECT;(?:push|replace);(\/(?!\/)[a-zA-Z0-9_./~-]*);30[78];\\"\}/.exec(
+              script,
+            );
+          if (match) {
+            const to = match[1];
+            assert(
+              to !== route &&
+                !to.includes("..") &&
+                ((paths.has(to.slice(1) + "index.html") && to.endsWith("/")) ||
+                  paths.has(to.slice(1) + ".html")),
+              "Invalid Next redirect from " + route,
+            );
+            redirect = true;
+          }
+        }
+      }
       if (tag === "meta" && attrs["http-equiv"]?.toLowerCase() === "refresh") redirect = true;
       if (tag === "h1") heading = true;
       if (tag === "link" && attrs.rel === "canonical") {

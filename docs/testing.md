@@ -4,7 +4,7 @@ Run `npm run validate` for formatting, credential boundaries, artifact integrity
 
 | Fixture | Behavior under test |
 |---|---|
-| next | Static export, index, nested page, canonical and real 404 |
+| next | Static export, index, nested page, App Router redirect shell, canonical and real 404 |
 | vite | Static distribution, browser entry, page and assets |
 | astro | Generated pages, directory indexes and 404 handling |
 | one and two | Separate domain directories sharing one handler. Empty responses at root, deep path and query variant. |

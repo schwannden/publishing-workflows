@@ -12,6 +12,11 @@ import { probe } from "./smoke.mjs";
 
 export const wrangler = resolve(import.meta.dirname, "../node_modules/wrangler/bin/wrangler.js");
 
+export function evidencePath(site) {
+  // upload-artifact rejects explicit "." components, including source/./test-results.
+  return join("source", site.directory, "test-results");
+}
+
 async function localHTTP(bundle, site, release) {
   const socket = createServer();
   socket.listen(0, "127.0.0.1");
@@ -74,8 +79,7 @@ export async function build(source, bundle, env = process.env) {
   const site = target(env);
   const run = provenance(env);
   const { cwd } = project(source, site);
-  if (env.GITHUB_OUTPUT)
-    appendFileSync(env.GITHUB_OUTPUT, "evidence=source/" + site.directory + "/test-results\n");
+  if (env.GITHUB_OUTPUT) appendFileSync(env.GITHUB_OUTPUT, "evidence=" + evidencePath(site) + "\n");
   const ga = env.GA_ID || "";
   if (ga) assert.match(ga, /^G-[A-Z0-9]{6,16}$/);
   const settings = {
