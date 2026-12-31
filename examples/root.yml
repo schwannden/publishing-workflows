@@ -1,0 +1,74 @@
+name: Publish demo-root
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "domains/example.org/**"
+      - "shared/**"
+  push:
+    branches: [main]
+    paths:
+      - "domains/example.org/**"
+      - "shared/**"
+  workflow_dispatch:
+    inputs:
+      worker:
+        description: Type demo-root to restore this site
+        required: true
+        type: string
+      deployment:
+        description: Currently serving deployment ID
+        required: true
+        type: string
+      version:
+        description: Previously verified Worker version ID
+        required: true
+        type: string
+      run:
+        description: Successful main run ID containing its verification receipt
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    if: github.event_name == 'pull_request'
+    uses: schwannden/publishing-workflows/.github/workflows/validate.yml@REVIEWED_SHA
+    with:
+      worker: demo-root
+      hostname: example.org
+      profile: root
+      directory: "domains/example.org"
+
+  publish:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    uses: schwannden/publishing-workflows/.github/workflows/deploy.yml@REVIEWED_SHA
+    with:
+      worker: demo-root
+      hostname: example.org
+      profile: root
+      directory: "domains/example.org"
+    secrets:
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.DEMO_ROOT_TOKEN }}
+
+  rollback:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      actions: read
+    uses: schwannden/publishing-workflows/.github/workflows/rollback.yml@REVIEWED_SHA
+    with:
+      worker: demo-root
+      hostname: example.org
+      profile: root
+      directory: "domains/example.org"
+      confirm-worker: ${{ inputs.worker }}
+      expected-deployment: ${{ inputs.deployment }}
+      version: ${{ inputs.version }}
+      verified-run: ${{ inputs.run }}
+    secrets:
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.DEMO_ROOT_TOKEN }}

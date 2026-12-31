@@ -1,0 +1,22 @@
+---
+const canonical = 'https://astro.example.org/about/';
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>About | Astro fixture</title>
+    <link rel="canonical" href={canonical} />
+  </head>
+  <body>
+    <main>
+      <img src="/logo.svg" alt="Astro fixture logo" width="64" height="64" />
+      <h1>About the Astro fixture</h1>
+      <p>This nested page is built as a static about/index.html.</p>
+      <nav>
+        <a href="/">Home</a>
+      </nav>
+    </main>
+  </body>
+</html>
