@@ -1,9 +1,9 @@
 import { strict as assert } from "node:assert";
 import { appendFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { target, provenance } from "./contract.mjs";
+import { id, target, provenance } from "./contract.mjs";
 import { verifyBundle } from "./artifact.mjs";
-import { id, provider } from "./cloudflare.mjs";
+import { provider } from "./cloudflare.mjs";
 import { release } from "./release.mjs";
 
 export function authorize(env, site) {

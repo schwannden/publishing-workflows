@@ -1,6 +1,6 @@
 # Test matrix
 
-Run `npm run validate` for formatting, credential boundaries, artifact integrity, negative cases and release simulations. Run `npm run test:fixtures` for clean installs, real builds, validation and local Wrangler HTTP checks. Select a fixture with `npm run test:fixtures -- next`. The hosted matrix uses the same reusable workflow that consumers call.
+Run `npm run validate` for formatting, credential boundaries, artifact integrity, negative cases, deployment records and release simulations. Record tests check the exact release and restore payloads, refused inputs and both GitHub API calls. Run `npm run test:fixtures` for clean installs, real builds, validation and local Wrangler HTTP checks. Select a fixture with `npm run test:fixtures -- next`. The hosted matrix uses the same reusable workflow that consumers call.
 
 | Fixture | Behavior under test |
 |---|---|

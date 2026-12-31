@@ -46,9 +46,45 @@ test("pin all actions, isolate secrets and share only the per-Worker lock", () =
       path: "tools",
     });
   }
-  for (const name of ["ci", "validate", "deploy", "rollback"]) {
+  for (const name of ["ci", "validate", "deploy", "rollback", "record"]) {
     for (const job of Object.values(workflow(name).jobs)) {
       for (const step of job.steps ?? []) if (step.uses) assert.match(step.uses, /@[a-f0-9]{40}$/);
+    }
+  }
+});
+
+test("record runs without Cloudflare credentials and callers record only verified outcomes", () => {
+  const recording = workflow("record");
+  assert.deepEqual(recording.permissions, { contents: "read", deployments: "write" });
+  assert.equal(recording.on.workflow_call.secrets, undefined);
+  assert.doesNotMatch(JSON.stringify(recording), /secrets\.|CLOUDFLARE|npm ci/);
+  const job = recording.jobs.record;
+  assert.equal(job.if, undefined);
+  assert.deepEqual(
+    job.steps.filter((step) => step.run).map((step) => step.run),
+    ['test "$(node --version)" = v24.18.0', "node tools/src/record.mjs"],
+  );
+
+  for (const name of ["site", "root"]) {
+    const jobs = parse(readFileSync("examples/" + name + ".yml", "utf8")).jobs;
+    for (const [key, needs, kind] of [
+      ["record", "publish", "release"],
+      ["record-restore", "rollback", "restore"],
+    ]) {
+      const call = jobs[key];
+      assert.equal(call.needs, needs);
+      assert.deepEqual(call.permissions, { contents: "read", deployments: "write" });
+      assert.equal(call.secrets, undefined);
+      assert.equal(
+        call.uses,
+        "schwannden/publishing-workflows/.github/workflows/record.yml@REVIEWED_SHA",
+      );
+      assert.equal(call.with.kind, kind);
+      assert.equal(call.with.worker, jobs[needs].with.worker);
+      assert.equal(call.with.hostname, jobs[needs].with.hostname);
+      assert.equal(call.with.version, `\${{ needs.${needs}.outputs.version }}`);
+      assert.equal(call.with.deployment, `\${{ needs.${needs}.outputs.deployment }}`);
+      assert.equal(call.with.outcome, `\${{ needs.${needs}.outputs.outcome }}`);
     }
   }
 });
