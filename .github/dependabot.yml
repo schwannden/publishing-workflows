@@ -1,0 +1,22 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directories:
+      - /
+      - /fixtures/next
+      - /fixtures/astro
+      - /fixtures/vite
+    schedule:
+      interval: weekly
+    groups:
+      routine:
+        applies-to: version-updates
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        applies-to: version-updates
+        update-types: [minor, patch]

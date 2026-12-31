@@ -1,0 +1,22 @@
+{
+  "name": "fixture-astro",
+  "version": "0.0.0",
+  "private": true,
+  "engines": {
+    "node": "24.18.0",
+    "npm": "11.16.0"
+  },
+  "packageManager": "npm@11.16.0",
+  "scripts": {
+    "build": "astro build",
+    "validate": "npm run build && node scripts/validate.mjs"
+  },
+  "dependencies": {
+    "astro": "7.5.5"
+  },
+  "overrides": {
+    "css-select": "7.0.0",
+    "css-what": "8.1.0",
+    "domutils": "4.1.2"
+  }
+}

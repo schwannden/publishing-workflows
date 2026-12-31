@@ -1,0 +1,133 @@
+name: Restore one Worker version
+on:
+  workflow_call:
+    inputs:
+      worker:
+        description: Exact Worker name
+        required: true
+        type: string
+      hostname:
+        description: Canonical DNS name without a scheme
+        required: true
+        type: string
+      profile:
+        description: root, next-export, astro or vite
+        required: true
+        type: string
+      directory:
+        description: Relative project directory containing wrangler.json
+        type: string
+        default: "."
+      confirm-worker:
+        description: Worker name confirmed by the operator
+        type: string
+        required: true
+      expected-deployment:
+        description: Active deployment ID observed before dispatch
+        type: string
+        required: true
+      verified-run:
+        description: Successful main run holding the verification receipt
+        type: string
+        required: true
+      version:
+        description: Specific previously verified version ID
+        type: string
+        required: true
+    secrets:
+      CLOUDFLARE_API_TOKEN:
+        description: Account-owned Editor token for this Worker only
+        required: true
+      CLOUDFLARE_ACCOUNT_ID:
+        required: true
+    outputs:
+      workflow:
+        description: Commit of the reusable workflow suite
+        value: ${{ jobs.restore.outputs.workflow }}
+      source:
+        description: Validated caller commit
+        value: ${{ jobs.restore.outputs.source }}
+      worker:
+        description: Selected Worker
+        value: ${{ jobs.restore.outputs.worker }}
+      previous:
+        description: Previous version
+        value: ${{ jobs.restore.outputs.previous }}
+      version:
+        description: Requested version
+        value: ${{ jobs.restore.outputs.version }}
+      deployment:
+        description: Last deployment ID
+        value: ${{ jobs.restore.outputs.deployment }}
+      outcome:
+        description: Release result
+        value: ${{ jobs.restore.outputs.outcome }}
+      rollback:
+        description: Recovery result
+        value: ${{ jobs.restore.outputs.rollback }}
+      url:
+        description: Actions run URL
+        value: ${{ jobs.restore.outputs.url }}
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  restore:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.worker == inputs.confirm-worker
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    concurrency:
+      group: publish-${{ github.repository }}-${{ inputs.worker }}
+      queue: max
+    outputs:
+      workflow: ${{ steps.release.outputs.workflow }}
+      source: ${{ steps.release.outputs.source }}
+      worker: ${{ steps.release.outputs.worker }}
+      previous: ${{ steps.release.outputs.previous }}
+      version: ${{ steps.release.outputs.version }}
+      deployment: ${{ steps.release.outputs.deployment }}
+      outcome: ${{ steps.release.outputs.outcome }}
+      rollback: ${{ steps.release.outputs.rollback }}
+      url: ${{ steps.release.outputs.url }}
+    env:
+      WORKER: ${{ inputs.worker }}
+      HOSTNAME_INPUT: ${{ inputs.hostname }}
+      PROFILE: ${{ inputs.profile }}
+      DIRECTORY: ${{ inputs.directory }}
+    steps:
+      - name: Get the release tools at the called workflow revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          persist-credentials: false
+          path: tools
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24.18.0"
+          package-manager-cache: false
+      - name: Verify the pinned toolchain
+        run: |
+          test "$(node --version)" = v24.18.0
+          if [ "$(npm --version)" != "11.16.0" ]; then
+            npm install --global --ignore-scripts npm@11.16.0
+          fi
+          test "$(npm --version)" = 11.16.0
+      - name: Install locked publishing tools without hooks
+        run: npm ci --ignore-scripts --omit=dev --no-fund
+        working-directory: tools
+      - name: Check current deployment, restore and verify HTTPS under one lock
+        id: release
+        run: node tools/src/publish.mjs
+        env:
+          MODE: rollback
+          VERIFIED_RUN: ${{ inputs.verified-run }}
+          CONFIRM_WORKER: ${{ inputs.confirm-worker }}
+          EXPECTED_DEPLOYMENT: ${{ inputs.expected-deployment }}
+          VERSION: ${{ inputs.version }}
+          WORKFLOW_SHA: ${{ job.workflow_sha }}
+          GH_TOKEN: ${{ github.token }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

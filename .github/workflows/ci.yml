@@ -1,0 +1,65 @@
+name: Test publishing workflows
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24.18.0"
+          package-manager-cache: false
+      - name: Verify the pinned toolchain
+        run: |
+          test "$(node --version)" = v24.18.0
+          if [ "$(npm --version)" != "11.16.0" ]; then
+            npm install --global --ignore-scripts npm@11.16.0
+          fi
+          test "$(npm --version)" = 11.16.0
+      - run: npm ci --ignore-scripts
+      - run: npm run validate
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: "1.25.12"
+          cache: false
+      - name: Lint workflows and examples
+        run: |
+          go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
+          "$(go env GOPATH)/bin/actionlint" .github/workflows/*.yml examples/*.yml
+
+  fixtures:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: next
+            directory: fixtures/next
+            profile: next-export
+          - name: vite
+            directory: fixtures/vite
+            profile: vite
+          - name: astro
+            directory: fixtures/astro
+            profile: astro
+          - name: one
+            directory: fixtures/roots/domains/one.example.org
+            profile: root
+          - name: two
+            directory: fixtures/roots/domains/two.example.org
+            profile: root
+    uses: ./.github/workflows/validate.yml
+    with:
+      worker: fixture-${{ matrix.name }}
+      hostname: ${{ matrix.name }}.example.org
+      profile: ${{ matrix.profile }}
+      directory: ${{ matrix.directory }}
