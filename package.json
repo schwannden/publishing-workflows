@@ -12,6 +12,7 @@
   "scripts": {
     "test": "node --test test/*.test.mjs",
     "format:check": "prettier --check src test .github package.json examples",
+    "prevalidate": "node .agents/skills/publishing-development/scripts/check.mjs",
     "validate": "npm run format:check && npm test",
     "test:fixtures": "node test/fixtures.mjs"
   },
