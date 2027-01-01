@@ -1,6 +1,6 @@
 # Workflow contract
 
-Each caller passes an exact Worker name, canonical public hostname without scheme, profile and relative project directory. Static projects may supply a public `ga-id`. It is exposed as `NEXT_PUBLIC_GA_ID` only on a trusted main push. Callers may also set `dependency-review: true` to run dependency review on pull requests. The input defaults to `false`, so existing callers and the deploy workflow do not need to pass it. Build inputs live in the caller. GitHub.com provides the called workflow identity through [the job context](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts#job-context). That revision supplies the tooling for both jobs.
+Each caller passes an exact Worker name, canonical public hostname without scheme, profile and relative project directory. Static projects may supply a public `ga-id`. It is exposed as `NEXT_PUBLIC_GA_ID` only on a trusted main push. Callers may also set `dependency-review: true` to run dependency review on pull requests. The caller repository must have GitHub Dependency graph enabled for that job; without it the job fails at the dependency comparison API with HTTP 403. The input defaults to `false`, so existing callers and the deploy workflow do not need to pass it. Build inputs live in the caller. GitHub.com provides the called workflow identity through [the job context](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts#job-context). That revision supplies the tooling for both jobs.
 
 | Profile | Directory | Artifact |
 |---|---|---|

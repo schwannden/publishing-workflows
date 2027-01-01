@@ -13,4 +13,6 @@ Publish a single Cloudflare Worker from a reviewed GitHub commit. An empty root 
 | [rollback](.github/workflows/rollback.yml) | Recheck a selected Worker, deployment ID and verified recovery version | Current and restored version, new deployment ID, actor and verification outcome |
 | [record](.github/workflows/record.yml) | Record a verified release or restore as a production GitHub deployment | GitHub deployment and success status with site and run links |
 
+Optional dependency review requires GitHub Dependency graph to be enabled on the caller repository. Without it the dependency-review job fails at the dependency comparison API with HTTP 403.
+
 Use GitHub.com, Node 24.18.0, npm 11.16.0 and the committed lockfiles. See [development](docs/development.md) and [project instructions](AGENTS.md). Code is [MIT licensed](LICENSE). See [content rights](CONTENT-LICENSE.md) and [third-party notices](THIRD-PARTY-NOTICES.md).
