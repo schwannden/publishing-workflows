@@ -22,11 +22,13 @@ function contentPage(name) {
 }
 
 function decodeFragment(value) {
-  try {
-    return decodeURIComponent(value);
-  } catch {
-    return value;
-  }
+  return value.replace(/(?:%[0-9a-f]{2})+/gi, (escaped) => {
+    try {
+      return decodeURIComponent(escaped);
+    } catch {
+      return escaped;
+    }
+  });
 }
 
 // Resolve a local pathname to the ids of the page it serves, if any.
@@ -49,23 +51,29 @@ export function inspectSite(directory, files, hostname, profile) {
   );
   const pages = new Set();
   const idsByFile = new Map();
+  const baseByFile = new Map();
   for (const name of paths) {
     if (!contentPage(name)) continue;
     const route = pagePath(name);
     assert(!pages.has(route), "Duplicate route " + route);
     pages.add(route);
     const ids = new Set();
-    for (const [, attrs] of elements(parse(readFileSync(join(directory, name), "utf8")))) {
+    let baseHref;
+    for (const [tag, attrs] of elements(parse(readFileSync(join(directory, name), "utf8")))) {
+      if (tag === "base" && baseHref === undefined && attrs.href !== undefined)
+        baseHref = attrs.href;
       if (attrs.id === undefined) continue;
       assert(!ids.has(attrs.id), "Duplicate id on " + route + ": " + attrs.id);
       ids.add(attrs.id);
     }
     idsByFile.set(name, ids);
+    baseByFile.set(name, baseHref);
   }
   let asset;
   for (const name of paths) {
     if (!contentPage(name)) continue;
     const route = pagePath(name);
+    const base = new URL(baseByFile.get(name) ?? "", origin + route).href;
     const canonicals = [];
     let redirect = false;
     let heading = false;
@@ -104,7 +112,13 @@ export function inspectSite(directory, files, hostname, profile) {
           attrs.alt !== undefined,
           "Missing img alt on " + route + (attrs.src ? ": " + attrs.src : ""),
         );
-      if (tag === "meta" && attrs["http-equiv"]?.toLowerCase() === "refresh") redirect = true;
+      // A timer-only refresh reloads the page; only a URL directive is a redirect shell.
+      if (
+        tag === "meta" &&
+        attrs["http-equiv"]?.toLowerCase() === "refresh" &&
+        /(?:^|[;,\s])url\s*=\s*\S/i.test(attrs.content ?? "")
+      )
+        redirect = true;
       if (tag === "h1") heading = true;
       if (tag === "link" && attrs.rel === "canonical") {
         canonicals.push(attrs.href);
@@ -112,21 +126,15 @@ export function inspectSite(directory, files, hostname, profile) {
       }
       if (tag === "link" && !["stylesheet", "preload", "modulepreload", "icon"].includes(attrs.rel))
         continue;
-      const raw = ["a", "link"].includes(tag)
+      const raw = ["a", "area", "link"].includes(tag)
         ? attrs.href
         : ["script", "img", "audio", "video", "source"].includes(tag)
           ? attrs.src
           : undefined;
-      if (tag === "a" && raw?.startsWith("#")) {
-        if (raw.length > 1)
-          assert(
-            idsByFile.get(name).has(decodeFragment(raw.slice(1))),
-            "Missing fragment target in " + name + ": " + raw,
-          );
-        continue;
-      }
-      if (!raw || raw.startsWith("#")) continue;
-      const url = new URL(raw, origin + route);
+      if (!raw) continue;
+      const hyperlink = tag === "a" || tag === "area";
+      if (!hyperlink && raw.startsWith("#")) continue;
+      const url = new URL(raw, base);
       if (url.origin !== origin) continue;
       const value = decodeURIComponent(url.pathname.slice(1));
       const stem = value.replace(/\/$/, "");
@@ -134,7 +142,7 @@ export function inspectSite(directory, files, hostname, profile) {
         !value || paths.has(value) || paths.has(stem + ".html") || paths.has(stem + "/index.html"),
         "Broken local link in " + name + ": " + raw,
       );
-      if (tag === "a" && url.hash.length > 1) {
+      if (hyperlink && url.hash.length > 1) {
         const target = idsForPath(value, idsByFile);
         assert(
           !target || target.has(decodeFragment(url.hash.slice(1))),
