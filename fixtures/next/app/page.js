@@ -2,6 +2,7 @@ import Link from 'next/link';
 
 export const metadata = {
   title: 'Next fixture',
+  description: 'Static export fixture for the publishing workflow.',
   alternates: { canonical: 'https://next.example.org/' },
 };
 

@@ -22,6 +22,10 @@ on:
         description: Optional public GA4 measurement ID for trusted main builds
         type: string
         default: ""
+      dependency-review:
+        description: Run dependency review on pull requests
+        type: boolean
+        default: false
     outputs:
       workflow:
         description: Commit of the reusable workflow suite
@@ -49,6 +53,22 @@ permissions:
   contents: read
 
 jobs:
+  dependency-review:
+    if: inputs.dependency-review && github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: high
+          comment-summary-in-pr: never
+
   build:
     if: github.event_name == 'pull_request' || github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04

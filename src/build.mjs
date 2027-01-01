@@ -88,6 +88,7 @@ export async function build(source, bundle, env = process.env) {
     env: {
       ...process.env,
       HUSKY: "0",
+      LEFTHOOK: "0",
       NEXT_TELEMETRY_DISABLED: "1",
       WRANGLER_SEND_METRICS: "false",
       NEXT_PUBLIC_GA_ID:

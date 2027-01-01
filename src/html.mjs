@@ -17,6 +17,29 @@ function pagePath(name) {
   return "/" + name.replace(/(^|\/)index\.html$/, "$1").replace(/\.html$/, "");
 }
 
+function contentPage(name) {
+  return name.endsWith(".html") && !/^(404[./]|_not-found\/)/.test(name);
+}
+
+function decodeFragment(value) {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+}
+
+// Resolve a local pathname to the ids of the page it serves, if any.
+function idsForPath(value, idsByFile) {
+  if (!value) return idsByFile.get("index.html");
+  const stem = value.replace(/\/$/, "");
+  const candidates = value.endsWith("/")
+    ? [stem + "/index.html", stem + ".html"]
+    : [value, stem + ".html", stem + "/index.html"];
+  for (const file of candidates) if (idsByFile.has(file)) return idsByFile.get(file);
+  return undefined;
+}
+
 export function inspectSite(directory, files, hostname, profile) {
   const origin = "https://" + hostname;
   const paths = new Set(files.map(({ path }) => path));
@@ -25,15 +48,29 @@ export function inspectSite(directory, files, hostname, profile) {
     "Export must include index.html and 404.html",
   );
   const pages = new Set();
-  let asset;
+  const idsByFile = new Map();
   for (const name of paths) {
-    if (!name.endsWith(".html") || /^(404[./]|_not-found\/)/.test(name)) continue;
+    if (!contentPage(name)) continue;
     const route = pagePath(name);
     assert(!pages.has(route), "Duplicate route " + route);
     pages.add(route);
+    const ids = new Set();
+    for (const [, attrs] of elements(parse(readFileSync(join(directory, name), "utf8")))) {
+      if (attrs.id === undefined) continue;
+      assert(!ids.has(attrs.id), "Duplicate id on " + route + ": " + attrs.id);
+      ids.add(attrs.id);
+    }
+    idsByFile.set(name, ids);
+  }
+  let asset;
+  for (const name of paths) {
+    if (!contentPage(name)) continue;
+    const route = pagePath(name);
     const canonicals = [];
     let redirect = false;
     let heading = false;
+    let lang;
+    let description = false;
     let nextError = false;
     for (const [tag, attrs, node] of elements(parse(readFileSync(join(directory, name), "utf8")))) {
       // A static App Router redirect can ship as an error shell and a flight
@@ -59,6 +96,14 @@ export function inspectSite(directory, files, hostname, profile) {
           }
         }
       }
+      if (tag === "html") lang = attrs.lang;
+      if (tag === "meta" && attrs.name?.toLowerCase() === "description" && attrs.content?.trim())
+        description = true;
+      if (tag === "img")
+        assert(
+          attrs.alt !== undefined,
+          "Missing img alt on " + route + (attrs.src ? ": " + attrs.src : ""),
+        );
       if (tag === "meta" && attrs["http-equiv"]?.toLowerCase() === "refresh") redirect = true;
       if (tag === "h1") heading = true;
       if (tag === "link" && attrs.rel === "canonical") {
@@ -72,6 +117,14 @@ export function inspectSite(directory, files, hostname, profile) {
         : ["script", "img", "audio", "video", "source"].includes(tag)
           ? attrs.src
           : undefined;
+      if (tag === "a" && raw?.startsWith("#")) {
+        if (raw.length > 1)
+          assert(
+            idsByFile.get(name).has(decodeFragment(raw.slice(1))),
+            "Missing fragment target in " + name + ": " + raw,
+          );
+        continue;
+      }
       if (!raw || raw.startsWith("#")) continue;
       const url = new URL(raw, origin + route);
       if (url.origin !== origin) continue;
@@ -81,6 +134,13 @@ export function inspectSite(directory, files, hostname, profile) {
         !value || paths.has(value) || paths.has(stem + ".html") || paths.has(stem + "/index.html"),
         "Broken local link in " + name + ": " + raw,
       );
+      if (tag === "a" && url.hash.length > 1) {
+        const target = idsForPath(value, idsByFile);
+        assert(
+          !target || target.has(decodeFragment(url.hash.slice(1))),
+          "Missing fragment target in " + name + ": " + raw,
+        );
+      }
       if (
         name === "index.html" &&
         !asset &&
@@ -92,6 +152,10 @@ export function inspectSite(directory, files, hostname, profile) {
     if (!redirect || route === "/") {
       assert(heading, "Missing h1 on " + route);
       assert.deepEqual(canonicals, [origin + route], "Invalid canonical on " + route);
+    }
+    if (!redirect) {
+      assert(lang?.trim(), "Missing or empty html lang on " + route);
+      assert(description, "Missing or empty meta description on " + route);
     }
   }
   assert(asset, "Homepage must reference a local stylesheet, script or image");

@@ -8,7 +8,7 @@ Publish a single Cloudflare Worker from a reviewed GitHub commit. An empty root 
 
 | Workflow | Purpose | Evidence |
 |---|---|---|
-| [validate](.github/workflows/validate.yml) | Install, validate and run the packaged Worker on loopback | Caller and workflow commits, target and manifest digest. Main builds also produce an immutable artifact ID and archive digest. |
+| [validate](.github/workflows/validate.yml) | Install, validate and run the packaged Worker on loopback. Optional dependency review on pull requests. | Caller and workflow commits, target and manifest digest. Main builds also produce an immutable artifact ID and archive digest. |
 | [deploy](.github/workflows/deploy.yml) | Build once, recheck main, release and verify HTTPS | Source and workflow revisions, old and requested version, deployment, outcome, rollback, run URL and verification receipt |
 | [rollback](.github/workflows/rollback.yml) | Recheck a selected Worker, deployment ID and verified recovery version | Current and restored version, new deployment ID, actor and verification outcome |
 | [record](.github/workflows/record.yml) | Record a verified release or restore as a production GitHub deployment | GitHub deployment and success status with site and run links |
