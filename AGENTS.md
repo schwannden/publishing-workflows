@@ -9,4 +9,4 @@ Keep the workflows generic. Use reserved example hosts and synthetic data. Keep 
 
 ## Shared practices
 
-Work directly in `schwannden/publishing-workflows`. Use [development](.agents/skills/publishing-development/SKILL.md) for implementation and tests, [Git](.agents/skills/publishing-git/SKILL.md) for commits and PRs, and [release](.agents/skills/publishing-release/SKILL.md) for CI and recovery. Local product rules take precedence. The committed skills work offline. Review upgrades with their links and `skills-lock.json`. `npm run validate` checks them locally before the project checks.
+Follow the installed [publishing-development](.agents/skills/publishing-development/SKILL.md), [publishing-git](.agents/skills/publishing-git/SKILL.md) and [publishing-release](.agents/skills/publishing-release/SKILL.md) skills.
