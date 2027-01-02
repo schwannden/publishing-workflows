@@ -1,8 +1,8 @@
 {
   "skills": {
     "publishing-development": {
-      "commit": "76a035cd2803127a0157635980e54168137e1613",
-      "computedHash": "db13537b7bb2bf4032ce6894c6263f0662651539b13820993eaa130f8476ecbb",
+      "commit": "a6cf03772b7bb12d9ab70e2c3682633d17fac793",
+      "computedHash": "9a40a10f56678489ee07d79a29b2fb0d6586575d42ef4b0cc84459674d1a24e2",
       "skillPath": ".agents/skills/publishing-development/SKILL.md",
       "source": "schwannden/site-infra",
       "sourceType": "github"
